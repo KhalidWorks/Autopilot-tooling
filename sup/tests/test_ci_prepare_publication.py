@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-CODEX_VERSION = '0.169.0'
+CODEX_VERSION = '0.172.0'
 
 
 class PreparePublication(unittest.TestCase):

@@ -137,7 +137,7 @@ class NodeInstallation(unittest.TestCase):
         # Exercise the real shell + prepare entrypoint without apt, sudo or HTTP.
         cli = self.root/'cli'
         (cli/'bin').mkdir(parents=True)
-        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.169.0')))
+        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.172.0')))
         (cli/'bin/codex.js').write_text('// fixture; never executed')
         binaries = self.root/'bin'
         binaries.mkdir()
@@ -224,7 +224,7 @@ class NodeInstallation(unittest.TestCase):
         node = self.install()/'bin/node'
         cli = self.root/'cli'
         (cli/'bin').mkdir(parents=True)
-        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.169.0')))
+        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.172.0')))
         (cli/'bin/codex.js').touch()
         provision = self.root/'provision'
         provision.mkdir()

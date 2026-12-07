@@ -41,8 +41,8 @@ a `/tmp` installation or dangling link fails before `env.sh` or success.
 The system node/npm check runs with the production `PATH=/usr/bin:/bin` too.
 
 The script then
-queries official npm metadata for the exact `@openai/codex@0.169.0` launcher and
-`0.169.0-linux-x64` native package. `codex-pins.json` records both official
+queries official npm metadata for the exact `@openai/codex@0.172.0` launcher and
+`0.172.0-linux-x64` native package. `codex-pins.json` records both official
 tarball URLs and SHA-512 integrity values, with the metadata retrieval receipt.
 Install mode currently admits only Linux x86_64. Missing metadata, any mismatch,
 and every HTTP redirect fail closed. Both downloaded tarballs must match the

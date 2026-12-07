@@ -13,7 +13,7 @@ PR=${1:?PR number required}
 REPO_SLUG=KhalidWorks/Autopilot-tooling
 REPO=https://github.com/$REPO_SLUG
 Q=${PILOT_QUAL_ROOT:-$HOME/work/suknana-sup-qual}
-CODEX_DIR=${PILOT_QUAL_CODEX:-$Q/codex-0.169.0}
+CODEX_DIR=${PILOT_QUAL_CODEX:-$Q/codex-0.172.0}
 TRUSTED=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # The App key must stay under $HOME/.config, which the isolation wrapper masks from candidate tests.
 unset PILOT_GATE_DIR

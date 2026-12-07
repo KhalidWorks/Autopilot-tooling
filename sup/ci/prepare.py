@@ -15,7 +15,7 @@ import uuid
 
 from install_node import check_system_executable, check_toolchain, read_pin, system_destination
 
-CODEX_VERSION = '0.169.0'
+CODEX_VERSION = '0.172.0'
 PACKAGE_METADATA_MAX_BYTES = 65536
 _records_spec = importlib.util.spec_from_file_location(
     'ci_prepare_records', Path(__file__).resolve().parents[1]/'repair_lifecycle'/'records.py')
