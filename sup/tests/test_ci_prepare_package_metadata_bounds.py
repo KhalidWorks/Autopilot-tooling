@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PREPARE = ROOT/'sup/ci/prepare.py'
-VERSION = '0.169.0'
+VERSION = '0.172.0'
 LIMIT = 65536
 
 

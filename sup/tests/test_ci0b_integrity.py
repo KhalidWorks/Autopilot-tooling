@@ -87,9 +87,9 @@ class PinnedInstallation(unittest.TestCase):
 
     def test_success_installs_exact_verified_tarballs_and_native_dependency(self):
         path = self.install()
-        self.assertEqual(json.loads((path/'package.json').read_text())['version'], '0.169.0')
+        self.assertEqual(json.loads((path/'package.json').read_text())['version'], '0.172.0')
         native = path/'node_modules/@openai/codex-linux-x64/package.json'
-        self.assertEqual(json.loads(native.read_text())['version'], '0.169.0-linux-x64')
+        self.assertEqual(json.loads(native.read_text())['version'], '0.172.0-linux-x64')
         self.assertEqual(self.registry.requests, [url for pin in self.pins
             for url in (pin['metadata_url'], pin['dist']['tarball'])])
         self.assertTrue((self.root/'codex-npm-metadata-launcher.json').is_file())

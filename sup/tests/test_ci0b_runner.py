@@ -21,7 +21,7 @@ class RunnerIsolation(unittest.TestCase):
         tools.mkdir()
         cli = self.root/'cli'
         (cli/'bin').mkdir(parents=True)
-        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.169.0')))
+        (cli/'package.json').write_text(json.dumps(dict(name='@openai/codex', version='0.172.0')))
         (cli/'bin/codex.js').write_text('// wrapper metadata fixture; never executed\n')
         self.env = dict(os.environ, HOME=str(self.home), PILOT_TREE=str(ROOT),
             PILOT_TEST_TOOLS_ROOT=str(tools), PILOT_CODEX_INSTALL=str(cli),
@@ -174,7 +174,7 @@ print('NESTED_TAMPERING_REFUSED')
         cli = self.root/'invalid-cli'
         (cli/'bin').mkdir(parents=True)
         (cli/'bin/codex.js').write_text('// invalid package fixture; never executed\n')
-        (cli/'package.json').write_text(json.dumps(dict(name='wrong-package', version='0.169.0')))
+        (cli/'package.json').write_text(json.dumps(dict(name='wrong-package', version='0.172.0')))
         self.env.update(PILOT_CODEX_INSTALL=str(cli), PYTHONOPTIMIZE='1')
         result = self.run_wrapper('/bin/echo', 'PAYLOAD_EXECUTED')
         self.assertEqual(result.returncode, 125, result.stderr)
@@ -231,7 +231,7 @@ print('BOUNDARY_OK')
             str(ROOT), str(self.root/'provision'), str(cli)],
             env=self.env, capture_output=True, text=True, timeout=30)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('expected exact @openai/codex@0.169.0', result.stderr)
+        self.assertIn('expected exact @openai/codex@0.172.0', result.stderr)
         self.assertFalse((self.root/'provision/env.sh').exists())
 
     def test_system_node_needs_no_extra_bind_and_is_readonly(self):
