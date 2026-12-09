@@ -68,6 +68,16 @@ _CALLBACK_ANSWER_REGISTRY = (
 )
 
 
+# Historical button answers to free-text questions. Each entry is bound to one
+# exact archived receipt (raw_sha256) and its question (question_sha256); no
+# pattern, so no other receipt or question can use it. Owner decision 2026-12-09
+# (ledger line 3001, LR119-F0 receipt 219656006).
+_HISTORICAL_CALLBACK_RECEIPTS = {
+    ('8d7286205e3052f8e41646ed44baf59251dc50733cb2c7b3daa6985b5d7d8019',
+     '7daf93e1c50c50c9bded505ad71dae0c2bc70a14852223ed002111f7a1fa1914'): {'a': 'اعتمد'},
+}
+
+
 def callback_answers(question):
     for pattern, answers in _CALLBACK_ANSWER_REGISTRY:
         if pattern.fullmatch(question):
@@ -279,5 +289,7 @@ def require(block, rows, state=None, read_file=None, selected_span=None):
         return
     callback = re.fullmatch(r'ot:([0-9a-f]{32}):([arAB])', c['data'])
     answers = callback_answers(pair[2])
+    if not answers:
+        answers = _HISTORICAL_CALLBACK_RECEIPTS.get((digest, qhash), {})
     if not callback or callback[2] not in answers or pair[3] != answers[callback[2]]:
         raise ValueError('Telegram archived answer mismatch')
