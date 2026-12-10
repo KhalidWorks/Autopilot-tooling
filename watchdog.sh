@@ -39,7 +39,14 @@ if [ "${1:-}" = --selftest ]; then
   [ "$begin_rc" = 0 ] || { spool_alert "CRITICAL: pilot self-test scheduling unknown"; exit "$begin_rc"; }
   date -u +%FT%TZ > "$A/baloot-state/selftest.attempt"
   cp "$A/baloot-state/selftest.attempt" "$running"
-  timeout -k 5 1800 bash "$A/sup/selftest.sh" > "$log" 2>&1; rc=$?
+  # A landed generation is Git-free: its pinned receipt supplies the base and head
+  # that qualified it (LESSONS.md D41). Unlanded callers supply TRUSTED_PR_BASE.
+  selftest=(bash "$A/sup/selftest.sh")
+  if [ -n "${AP3_DEPLOYMENT:-}${AP3_LANDED_GENERATION:-}${AP3_TOOLING:-}" ]; then
+    selftest=(python3 -B "$A/sup/watchdog_parts/selftest_launch.py" "$A" "$A/baloot-state/selftest-source")
+  fi
+  rc=0
+  timeout -k 5 1800 "${selftest[@]}" > "$log" 2>&1 || rc=$?
   # Archive every attempt before installing the compatibility pointers/stamps.
   cp "$log" "$A/baloot-state/selftest.last" || exit 1
   python3 -B "$health" --selftest finish --state "$A/baloot-state" --rc "$rc"; receipt_rc=$?

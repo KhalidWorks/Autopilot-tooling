@@ -158,3 +158,8 @@ D32. Windows Codex (سكنانا, codex-cli 0.160) runs read-only regardless of 
 - D38: NEVER edit prep.sh/baloot.sh in place while slots run: bash reads scripts incrementally, so running instances crash mid-file. Write to a temp file and atomically mv it over (new inode), or pause slots first.
 - D39: a manually recovered PR must be checked against claims/open PRs in the compatibility matrix before opening (recovered #1583 collided with claimed A1-43 -> #1584 parked).
 - D40: owner rule — Codex = khalidWorks (6 prep slots + merge slot); Claude/supervisor work = cloud only. No supervisor analysis runs (codex exec) on the device anymore.
+- D41: every scheduled watchdog self-test failed from 2026-12-08 (37 of 37 runs): watchdog.sh ran sup/selftest.sh
+    without TRUSTED_PR_BASE, which landing qualification supplies and selftest.sh requires. RULE: every caller of
+    selftest.sh supplies the inputs qualification used. A landed generation takes base `previous` and head `commit`
+    from its pinned landing receipt (sup/watchdog_parts/selftest_launch.py), never a default; a missing or malformed
+    receipt refuses and is recorded as the self-test result.
