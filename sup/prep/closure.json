@@ -23,7 +23,7 @@
     "sup/prep/wake-supervisor.sh": "90e3e057f735760bcd6ef351ca8cb1e3ff79f73f20535990dd7b3a1164a4863f",
     "sup/prep/claims.sh": "868c08528b849e6dcb688abe53c9243f7b38ad5f1c8f769bbb7fa1f6848cede5",
     "sup/prep/owner-grants.sh": "7e2019f929e21cd202c6fba881e5a0d464692a0a5c27c432178006fe6ab243b0",
-    "sup/prep/library-admission.sh": "767648e0aa62685a2e0f951dfad41a77993cbdc35cc799b30c345b0b17a52e77",
+    "sup/prep/library-admission.sh": "69ef110a24843bba0fdb7d04c74f65c595ff0297c8f88c984653bc54a9c85ed6",
     "sup/prep/select-work.sh": "4b6877448b2e7dee7b6654564088e431d77311f260f558355920b67d7f2f7afc",
     "sup/prep/clone.sh": "2d4eaf20a034ed6e4108baf16834ef2fc86b86321bb36c16f07057af1f41dced",
     "sup/prep/setup.sh": "2423d99dcf5504409d314c287e9956475965858e6d50ffc64c9bbbbaf6acefa0",

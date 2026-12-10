@@ -2,8 +2,8 @@
   "version": 1,
   "base_certificate_sha256": "97d28a1824d18bffcc73a61ba0485ee5e6aa9543400b9f6b9fc4d43cc7b221b3",
   "base_wiring_sha256": "5b35d4e6f5cb0ff2ef49d3cc1076ae054ea231ff52433761cff7d79d207400f8",
-  "entry_sha256": "890abd284595c45b1912eb678593018bddf6725a97c205df8f6aa13de8c9bf4c",
-  "closure_sha256": "645b98c3fa045023de671f0118cd37f48f4d48252fe9f2f6677859df9e97dce1",
+  "entry_sha256": "1ee3bcc3e2647f82ee07b4a84433995b0ded66d5344253d8daed7e390f713194",
+  "closure_sha256": "9b5b7fbbc0e3382f1f61f483d94ae1d08b6687096f1a389368f1f506c51e878b",
   "behavior_revisions": [
     {
       "path": "sup/prep/author-selfcheck.sh",
@@ -70,11 +70,12 @@
       "path": "sup/prep/library-admission.sh",
       "historical_path": "sup/prep/history/library-admission.sh.before",
       "historical_sha256": "739a578144e4ad99f0cf1ff95ad49cd0ed31cea51fe7980a0b4332b847618a63",
-      "current_sha256": "767648e0aa62685a2e0f951dfad41a77993cbdc35cc799b30c345b0b17a52e77",
-      "reason": "Explicit F15/F16/F18/F19 behavior repair; not structural equivalence; P0-09(a): retain typed writer body assembly refusals and classify admission authority lookup outcomes; successful assembly and later checks retain existing behavior. P2 4703330401: non-regular admission archive and mapping lookups (status 45) classify as authority-invalid. P2 4703330403: expanded added compact statements to one statement per line.",
+      "current_sha256": "69ef110a24843bba0fdb7d04c74f65c595ff0297c8f88c984653bc54a9c85ed6",
+      "reason": "Explicit F15/F16/F18/F19 behavior repair; not structural equivalence; P0-09(a): retain typed writer body assembly refusals and classify admission authority lookup outcomes; successful assembly and later checks retain existing behavior. P2 4703330401: non-regular admission archive and mapping lookups (status 45) classify as authority-invalid. P2 4703330403: expanded added compact statements to one statement per line. Explicit behavior change ESC-1732: gh 2.102 refuses --slurp with --jq; transition admission slurps pulls/<n>/files pages and flattens filenames in Python with type checks.",
       "prior_current_sha256": [
         "cafbfc690bd61a2bc4da0d47d139826fe08d0644aa38a8a425041a761006dd68",
-        "be15e5d44c62844ff2c97b5c68d28dc68f0ae049a3e54abb2bbd998929f4d213"
+        "be15e5d44c62844ff2c97b5c68d28dc68f0ae049a3e54abb2bbd998929f4d213",
+        "767648e0aa62685a2e0f951dfad41a77993cbdc35cc799b30c345b0b17a52e77"
       ]
     },
     {
@@ -282,8 +283,8 @@
       ]
     }
   ],
-  "current_wiring_sha256": "6170bed36b7efef562ffe61e435c71555aa545728481167e4385c37dd1b37213",
-  "wiring_delta_sha256": "f38fba3a3d519270c772ce12922bbd42b5bf953bb45e173b66301336f0b27b40",
+  "current_wiring_sha256": "cf158b1c20f0d3cbdfbe792a3226592bcdcd9f9e0ad0da6930cfd9bb733e6c9a",
+  "wiring_delta_sha256": "52207c1ef57e1321f2c876c301a398fdf398de28774448fbe8ef1aa531b059be",
   "prior_entry_sha256": [
     "65d4619db388986926f59aed2ff4a01ee7e9e8e015566eedf03ac9b826e85788",
     "932b7cb6ea66e2ee2a27bdfdff263e8881dc410988a1bbc5497f21f364b29591",
@@ -323,7 +324,8 @@
     "aa634c7e6842c9d36d0c85bbe485fbe23158b91b9a01556e922f16249df77d0d",
     "aa634c7e6842c9d36d0c85bbe485fbe23158b91b9a01556e922f16249df77d0d",
     "a8f4c81a66c053a6ab5c5e4d00552f504970fe9e6324a52d30074c1a01ba2e2b",
-    "ac3f3879d6e85b00b24d830b44c52d87628cf826a020a0aaf3d00896e08518d3"
+    "ac3f3879d6e85b00b24d830b44c52d87628cf826a020a0aaf3d00896e08518d3",
+    "890abd284595c45b1912eb678593018bddf6725a97c205df8f6aa13de8c9bf4c"
   ],
   "prior_closure_sha256": [
     "eb63c4c6194499f435827ed2542bd1fef5e0b4e3451b6a2cfe78acab50625499",
@@ -365,20 +367,21 @@
     "e38fc0255ad834ce3fa57f9fa21ec51195beedbd8e7ff3666159fdc81375a256",
     "e38fc0255ad834ce3fa57f9fa21ec51195beedbd8e7ff3666159fdc81375a256",
     "328acca450f8423e82f24d97a22effa2a647690ba115397b77a42f7839e6adf7",
-    "1b765647913832a25d4d8a0caf21fb9f4d63f59665f2d9d0fec5727f0d1d91ed"
+    "1b765647913832a25d4d8a0caf21fb9f4d63f59665f2d9d0fec5727f0d1d91ed",
+    "645b98c3fa045023de671f0118cd37f48f4d48252fe9f2f6677859df9e97dce1"
   ],
   "wiring_delta_parts": [
     {
       "path": "sup/prep/behavior-wiring.diff",
-      "sha256": "1308a7a453cd3a48c44df8a3342a3050dbebb1b7e46824346e75eb5010436b83"
+      "sha256": "adfe900597e4e50f0a3680fee25257b255fdf2f4f478a8aef78e3ab210348e36"
     },
     {
       "path": "sup/prep/behavior-wiring-02.diff",
-      "sha256": "abf27ac0f8c93640ef3288d80ef513aa096624b507a540b4487779fa2673cfe3"
+      "sha256": "9d4f7097c1dc0ca87b394f5d9d1514f75626a707bff2ed840f9a402c3183f685"
     },
     {
       "path": "sup/prep/behavior-wiring-03.diff",
-      "sha256": "5e794e1aa7030388e7fe66ea9c153a15f77d1cf47294dd384dd75d4cfda33835"
+      "sha256": "350836d672c511ef5f1fb2d81a44118cca95786bf5cff79679ca8d84ca474b00"
     }
   ]
 }
