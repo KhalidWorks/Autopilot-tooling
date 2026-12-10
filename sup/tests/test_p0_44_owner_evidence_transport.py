@@ -123,6 +123,14 @@ class OwnerEvidenceTransport(unittest.TestCase):
         shutil.copyfile(SUP / 'decision-sync.sh',self.worker_code / 'sup' / 'decision-sync.sh')
         shutil.copyfile(SUP / 'decision_inventory.py',self.worker_code / 'sup' / 'decision_inventory.py')
         shutil.copyfile(SUP / 'pr_lifecycle.py',self.worker_code / 'sup' / 'pr_lifecycle.py')
+        for name in ('owner_channel.py','owner-ledger-chain.py','owner_record.py',
+                     'plan_owner.py','plan_branches.py','plan_records.py'):
+            shutil.copyfile(SUP / name,self.worker_code / 'sup' / name)
+        shutil.copytree(SUP / 'owner_telegram_parts',
+                        self.worker_code / 'sup' / 'owner_telegram_parts',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(SUP / 'repair_lifecycle',
+                        self.worker_code / 'sup' / 'repair_lifecycle')
         self.central_root = self.root / 'central'
         self.central_code = self.central_root / 'baloot-autopilot3'
         (self.central_code / 'sup').mkdir(parents=True)
@@ -138,6 +146,9 @@ class OwnerEvidenceTransport(unittest.TestCase):
             source=(SUP / name).read_text(encoding='utf-8')
             source=source.replace('/home/khalid/work',str(self.central_root))
             (self.central_code / 'sup' / name).write_text(source,encoding='utf-8')
+        shutil.copytree(SUP / 'owner_telegram_parts',
+                        self.central_code / 'sup' / 'owner_telegram_parts',
+                        ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copytree(SUP / 'repair_lifecycle',self.central_code / 'sup' / 'repair_lifecycle')
         shutil.copytree(SUP / 'cmdlink',self.central_code / 'sup' / 'cmdlink')
         self.bindir = self.root / 'bin'

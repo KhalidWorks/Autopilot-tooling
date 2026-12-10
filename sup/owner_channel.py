@@ -169,11 +169,15 @@ def require(block, rows, state=None, read_file=None, selected_span=None):
                            else matching_origins[0])
     evidence_reader = read_file
     validated = None
-    if selected_origin == 'worker':
+    worker_publication = selected_origin == 'worker'
+    sidecar_path = root / 'decision-owner-evidence.json'
+    binding_path = root / 'decision-owner-evidence.binding.json'
+    if read_file is None and selected_origin == 'legacy':
+        worker_publication = worker_publication or any(
+            path.exists() or path.is_symlink() for path in (sidecar_path, binding_path))
+    if worker_publication:
         try:
             inventory_path = root / 'decision-inventory.json'
-            sidecar_path = root / 'decision-owner-evidence.json'
-            binding_path = root / 'decision-owner-evidence.binding.json'
             inventory_raw = raw(inventory_path, missing=b'')
             sidecar_raw = raw(sidecar_path, missing=b'')
             binding_raw = raw(binding_path, missing=b'')

@@ -104,6 +104,16 @@ class EmptyWorkerDecisionFileTests(unittest.TestCase):
         owner_channel.require(self.block, self.rows, state=self.state,
                               read_file=self._provider, selected_span=self.span)
 
+    def test_legacy_rows_still_validate_published_worker_evidence(self):
+        import owner_channel
+        self.fixture['receipt'].chmod(0o600)
+        rows = [list(row[:5]) for row in self.rows]
+        rows[-1][1] = '1-1'
+        with self.assertRaises(ValueError) as caught:
+            owner_channel.require(self.block, rows, state=self.state,
+                                  selected_span=self.span)
+        self.assertEqual(str(caught.exception), 'worker owner evidence invalid')
+
 
 class ConsumerGateTests(unittest.TestCase):
     def test_row_origin_preserves_legacy_and_explicit_origins(self):
@@ -120,7 +130,6 @@ class ConsumerGateTests(unittest.TestCase):
             with self.subTest(row=row):
                 with self.assertRaisesRegex(ValueError, '^invalid owner chain row$'):
                     owner_channel._row_origin(row)
-
 
 if __name__ == '__main__':
     unittest.main()

@@ -42,6 +42,9 @@ class DecisionSyncRootsTests(unittest.TestCase):
             shutil.copyfile(SUP / name,self.central_code / 'sup' / name)
         for name in ('plan_owner.py','plan_records.py','plan_branches.py'):
             shutil.copyfile(SUP / name,self.central_code / 'sup' / name)
+        shutil.copytree(SUP / 'owner_telegram_parts',
+                        self.central_code / 'sup' / 'owner_telegram_parts',
+                        ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copytree(SUP / 'repair_lifecycle',self.central_code / 'sup' / 'repair_lifecycle')
         (self.central_code / 'sup' / 'cmdlink').mkdir()
         shutil.copytree(SUP / 'cmdlink', self.central_code / 'sup' / 'cmdlink', dirs_exist_ok=True)
@@ -67,8 +70,15 @@ bash -c "$cmd"
         if local:
             raw = raw.replace(b'/home/khalid/work', str(self.root).encode())
         contents = {'baloot-autopilot3/sup/decision-sync.sh': raw}
-        for name in ('decision_inventory.py', 'pr_lifecycle.py'):
+        for name in ('decision_inventory.py', 'pr_lifecycle.py', 'owner_channel.py',
+                     'owner-ledger-chain.py', 'owner_record.py', 'plan_owner.py',
+                     'plan_branches.py', 'plan_records.py'):
             contents['baloot-autopilot3/sup/' + name] = (SUP / name).read_bytes()
+        contents['baloot-autopilot3/sup/owner_telegram_parts/correction.py'] = (
+            SUP / 'owner_telegram_parts' / 'correction.py').read_bytes()
+        for name in ('__init__.py', 'records.py'):
+            contents['baloot-autopilot3/sup/repair_lifecycle/' + name] = (
+                SUP / 'repair_lifecycle' / name).read_bytes()
         generation = code_generation.materialize(
             self.worker, contents, '0123456789abcdef0123456789abcdef01234567')
         return generation / 'baloot-autopilot3/sup/decision-sync.sh'
