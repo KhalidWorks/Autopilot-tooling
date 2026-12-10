@@ -22,6 +22,9 @@ CAPTURE = '''{
   printf 'codex=%s\\n' "$PILOT_CODEX_INSTALL"
   printf 'head=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" rev-parse HEAD)"
   printf 'tracked=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" ls-files | tr '\\n' ' ')"
+  printf 'second=%s\\n' "$(cat "$PILOT_SIZE_GIT_ROOT/second.txt")"
+  printf 'clean=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" status --porcelain | wc -l)"
+  printf 'testroot=%s\\n' "${PILOT_TEST_ROOT-unset}"
 } > "$SELFTEST_CAPTURE"
 '''
 
@@ -88,6 +91,7 @@ class LandedInputs(unittest.TestCase):
         self.assertEqual((row['scope'], row['shard'], row['migration']), ('full', 'unset', '0'))
         self.assertEqual(row['codex'], HOST['PILOT_CODEX_INSTALL'])
         self.assertEqual(row['tracked'].split(), ['first.txt', 'second.txt'])
+        self.assertEqual((row['second'], row['clean']), ('second', '0'))
         self.assertFalse((source/'stale-marker').exists())
         completion = json.loads((self.root/'baloot-state/selftest-receipts.json').read_text())
         log = (self.root/'baloot-state'/completion['last_pass']['log']).read_text()
@@ -95,13 +99,58 @@ class LandedInputs(unittest.TestCase):
 
     def test_inherited_base_scope_shard_and_migration_are_replaced(self):
         self.env.update(TRUSTED_PR_BASE='f'*40, PILOT_TEST_SCOPE='scoped', PILOT_TEST_SHARD='1/2',
-                        PILOT_SIZE_BOOTSTRAP_MIGRATION='1', PILOT_SIZE_GIT_ROOT='/elsewhere')
+                        PILOT_SIZE_BOOTSTRAP_MIGRATION='1', PILOT_SIZE_GIT_ROOT='/elsewhere',
+                        PILOT_TEST_ROOT='/elsewhere')
         result = self.tick('--selftest')
         self.assertEqual(result.returncode, 0, result.stderr)
         row = self.captured()
         self.assertEqual((row['base'], row['scope'], row['shard'], row['migration']),
                          (self.base, 'full', 'unset', '0'))
         self.assertEqual(row['root'], str(self.root/'baloot-state/selftest-source'))
+        self.assertEqual(row['testroot'], 'unset')
+
+    def test_environment_drops_qualification_inputs_and_pins_bootstrap_migration(self):
+        inherited = {key: '/inherited' for key in selftest_launch.DROPPED}
+        inherited.update(KEEP='kept', PILOT_SIZE_BOOTSTRAP_MIGRATION='1')
+        env = selftest_launch.selftest_environment(inherited, self.base, Path('/root'), HOST)
+        self.assertFalse(set(selftest_launch.DROPPED) & set(env))
+        self.assertEqual(set(selftest_launch.DROPPED), {'GIT_DIR', 'GIT_WORK_TREE', 'PYTHONPATH', 'PYTHONHOME',
+                                                        'PILOT_TEST_ROOT', 'PILOT_TEST_SHARD'})
+        self.assertEqual((env['KEEP'], env['PILOT_SIZE_BOOTSTRAP_MIGRATION']), ('kept', '0'))
+        bootstrap = selftest_launch.BOOTSTRAP_BASE
+        env = selftest_launch.selftest_environment(inherited, bootstrap, Path('/root'), HOST)
+        self.assertEqual((env['TRUSTED_PR_BASE'], env['PILOT_SIZE_BOOTSTRAP_MIGRATION']), (bootstrap, '1'))
+
+    def stale_source_is_replaced(self, stale):
+        source = self.root/'baloot-state/selftest-source'
+        target = Path(self.tmp.name)/'outside'
+        target.mkdir()
+        (target/'keep').write_text('outside\n')
+        source.parent.mkdir(parents=True, exist_ok=True)
+        if stale == 'symlink':
+            source.symlink_to(target, target_is_directory=True)
+        else:
+            source.write_text('stale\n')
+        result = self.tick('--selftest')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(source.is_dir() and not source.is_symlink())
+        self.assertEqual(self.captured()['second'], 'second')
+        self.assertEqual(sorted(p.name for p in target.iterdir()), ['keep'])
+
+    def test_stale_symlink_source_root_is_replaced_without_following_it(self):
+        self.stale_source_is_replaced('symlink')
+
+    def test_stale_file_source_root_is_replaced(self):
+        self.stale_source_is_replaced('file')
+
+    def test_host_input_failure_is_a_recorded_refusal(self):
+        (self.root/'sup/landing.py').write_text('def isolated_host_inputs():\n    raise KeyError("host")\n')
+        result = self.tick('--selftest')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.capture.exists())
+        row = json.loads((self.root/'baloot-state/selftest-receipts.json').read_text())
+        log = (self.root/'baloot-state'/row['completion']['log']).read_text()
+        self.assertIn('REFUSE landed self-test inputs:', log)
 
     def test_missing_receipt_is_the_recorded_selftest_failure(self):
         (self.deployment/'receipts'/(GENERATION+'.json')).unlink()

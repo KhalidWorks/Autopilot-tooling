@@ -7,8 +7,9 @@ used, with full test scope and no shard. A missing, malformed or inconsistent in
 refuses before any test runs; there is no default or fallback base.
 
 Usage: selftest_launch.py PILOT_ROOT SOURCE_ROOT
-SOURCE_ROOT is recreated on each run: an index at the head commit whose objects
-come from AP3_TOOLING, the Git root that the size and format guards read.
+SOURCE_ROOT is recreated on each run: a detached checkout of the head commit whose
+objects come from AP3_TOOLING. The size and format guards and the tests that read
+source files from PILOT_SIZE_GIT_ROOT need both the Git metadata and the files.
 """
 import json
 import os
@@ -25,6 +26,8 @@ READ_LIMIT = 32 * 1024 * 1024
 REFUSED_RC = 2
 # Qualification drops these inherited inputs; a shard would narrow the full suite.
 DROPPED = ('GIT_DIR', 'GIT_WORK_TREE', 'PYTHONPATH', 'PYTHONHOME', 'PILOT_TEST_ROOT', 'PILOT_TEST_SHARD')
+# Landing qualification pins size-guard migration to this one bootstrap base (landing_parts/qualification.py).
+BOOTSTRAP_BASE = '42563356326b50907dee6d05d4112430666d5923'
 
 
 class Refused(ValueError):
@@ -82,23 +85,25 @@ def landed_inputs(environ):
 
 
 def source_root(directory, tooling, head):
-    """Recreate an index at head that borrows the tooling objects; no checkout."""
+    """Recreate a detached checkout of head that borrows the tooling objects."""
     directory = Path(directory)
-    if directory.exists() or directory.is_symlink():
+    if directory.is_symlink() or directory.is_file():
+        directory.unlink()
+    elif directory.exists():
         shutil.rmtree(directory)
     objects = git('--git-dir=' + tooling, 'rev-parse', '--path-format=absolute', '--git-path', 'objects')
     git('init', '-q', str(directory))
     (directory / '.git/objects/info/alternates').write_text(objects + '\n')
-    git('-C', str(directory), 'read-tree', head)
-    git('-C', str(directory), 'update-ref', '--no-deref', 'HEAD', head)
+    git('-C', str(directory), 'checkout', '-q', '--detach', head)
     return directory
 
 
 def selftest_environment(environ, base, root, host):
     env = {key: value for key, value in environ.items() if key not in DROPPED}
     env.update(host)
+    migration = '1' if base == BOOTSTRAP_BASE else '0'
     env.update(TRUSTED_PR_BASE=base, PILOT_SIZE_GIT_ROOT=str(root), PILOT_TEST_SCOPE='full',
-               PILOT_SIZE_BOOTSTRAP_MIGRATION='0')
+               PILOT_SIZE_BOOTSTRAP_MIGRATION=migration)
     return env
 
 
@@ -113,7 +118,7 @@ def main(argv):
         # The same host isolation inputs that landing qualification derives.
         from landing import isolated_host_inputs
         env = selftest_environment(os.environ, base, root, isolated_host_inputs())
-    except (OSError, ValueError) as error:
+    except (ImportError, KeyError, OSError, ValueError) as error:
         print('REFUSE landed self-test inputs: ' + str(error), file=sys.stderr)
         return REFUSED_RC
     print('selftest inputs: base=' + base + ' head=' + head + ' scope=full shard=none', flush=True)
