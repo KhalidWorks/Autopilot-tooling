@@ -160,11 +160,17 @@ la_transition_pr() { # Explicit initial admission for adopted or already-verifie
     *) return 1 ;;
   esac
   if [ ! -s .autopilot/task-packet.md ]; then
-    gh api "repos/$R/pulls/$pr/files?per_page=100" --paginate --slurp --jq '[.[][] | .filename]' > "$W/transition-files.json" || return 1
+    # gh refuses --slurp together with --jq; slurp the pages and flatten them here.
+    gh api "repos/$R/pulls/$pr/files?per_page=100" --paginate --slurp > "$W/transition-files.json" || return 1
     python3 - "$W/transition-files.json" > .autopilot/task-packet.md <<'PYTRANSITION'
 import json, sys
 from pathlib import Path
-files = json.loads(Path(sys.argv[1]).read_text())
+pages = json.loads(Path(sys.argv[1]).read_text())
+if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
+    sys.exit(1)
+if any(not isinstance(item, dict) for page in pages for item in page):
+    sys.exit(1)
+files = [item.get('filename') for page in pages for item in page]
 if not isinstance(files, list) or not files or any(not isinstance(p, str) or not p for p in files): sys.exit(1)
 print('EXPECTED_FILES: '+json.dumps(files))
 print('SAFETY_CHECK: same PR preparation, no edits outside EXPECTED_FILES; focused verification; keep draft.')

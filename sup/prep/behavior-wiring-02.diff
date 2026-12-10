@@ -558,7 +558,7 @@
 ++sys.exit(0 if valid else 1)
 ++PYWRITERFINISHED
 ++}
-@@ -391 +1430,87 @@
+@@ -391 +1430,99 @@
 -@@ -133,2 +133,2 @@
 +@@ -0,0 +1,4 @@
 ++# LIBRARY_ADMISSION: archive validation | PyYAML@6.0.1 | yaml.safe_load |

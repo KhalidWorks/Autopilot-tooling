@@ -2,7 +2,7 @@
 +++ current prep behavior wiring
 @@ -27 +27 @@
 -+    if hashlib.sha256(manifest_raw).hexdigest() != 'd297088bdad9f7b922fff2e745714456dee538b4be681018086665f3293af3f0':
-++    if hashlib.sha256(manifest_raw).hexdigest() != '645b98c3fa045023de671f0118cd37f48f4d48252fe9f2f6677859df9e97dce1':
+++    if hashlib.sha256(manifest_raw).hexdigest() != '9b5b7fbbc0e3382f1f61f483d94ae1d08b6687096f1a389368f1f506c51e878b':
 @@ -207,0 +208,45 @@
 +--- parent range -> sup/prep/guidance.sh
 ++++ sup/prep/guidance.sh
