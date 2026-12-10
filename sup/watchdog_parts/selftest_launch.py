@@ -84,7 +84,7 @@ def landed_inputs(environ):
     return base, head, tooling
 
 
-def source_root(directory, tooling, head):
+def source_root(directory, tooling, head, base):
     """Recreate a detached checkout of head that borrows the tooling objects."""
     directory = Path(directory)
     if directory.is_symlink() or directory.is_file():
@@ -95,6 +95,8 @@ def source_root(directory, tooling, head):
     git('init', '-q', str(directory))
     (directory / '.git/objects/info/alternates').write_text(objects + '\n')
     git('-C', str(directory), 'checkout', '-q', '--detach', head)
+    # Qualification Git roots carry origin/main at the reviewed base; suite tests read it.
+    git('-C', str(directory), 'update-ref', 'refs/remotes/origin/main', base)
     return directory
 
 
@@ -114,7 +116,7 @@ def main(argv):
     pilot, directory = argv
     try:
         base, head, tooling = landed_inputs(os.environ)
-        root = source_root(directory, tooling, head)
+        root = source_root(directory, tooling, head, base)
         # The same host isolation inputs that landing qualification derives.
         from landing import isolated_host_inputs
         env = selftest_environment(os.environ, base, root, isolated_host_inputs())

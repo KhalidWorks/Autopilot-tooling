@@ -26,6 +26,7 @@ CAPTURE = '''{
   printf 'migration=%s\\n' "$PILOT_SIZE_BOOTSTRAP_MIGRATION"
   printf 'codex=%s\\n' "$PILOT_CODEX_INSTALL"
   printf 'head=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" rev-parse HEAD)"
+  printf 'origin=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" rev-parse origin/main)"
   printf 'tracked=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" ls-files | tr '\\n' ' ')"
   printf 'second=%s\\n' "$(cat "$PILOT_SIZE_GIT_ROOT/second.txt")"
   printf 'clean=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" status --porcelain | wc -l)"
@@ -92,6 +93,7 @@ class LandedInputs(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         row = self.captured()
         self.assertEqual((row['base'], row['head']), (self.base, self.head))
+        self.assertEqual(row['origin'], self.base)
         self.assertEqual(row['root'], str(source))
         self.assertEqual((row['scope'], row['shard'], row['migration']), ('full', 'unset', '0'))
         self.assertEqual(row['codex'], HOST['PILOT_CODEX_INSTALL'])
