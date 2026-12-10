@@ -22,7 +22,7 @@ class Admission(Prep):
         return self.sh(functions+'''
 LA_ARCH="$CASE/archive"; adopt=7
 [ "MODE" != legacy ] || echo '7 verified pre-rollout eligibility' > "$W/admission-legacy-7"
-gh(){ case "$*" in *files*) echo '["source"]' ;; *createdAt*) echo '2026-11-09T00:00:00Z' ;; *body*) echo 'Original generated Dependabot body' ;; esac; }
+gh(){ case "$*" in *--slurp*--jq*) return 1 ;; *files*) echo '[[{"filename":"source"}]]' ;; *createdAt*) echo '2026-11-09T00:00:00Z' ;; *body*) echo 'Original generated Dependabot body' ;; esac; }
 codex_run(){ echo 'NONE: this preparation only updates evidence with existing helpers' > .autopilot/ADOPT-PR-7-libadmit.md; MUTATION; }
 la_transition_pr 7 MODE
 '''.replace('MODE', mode).replace('MUTATION', mutation or ':'))
