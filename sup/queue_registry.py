@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Owner-approved queue identities, outside the frozen plan; never merge grants.
 
-Only `add` and `replace` write approved-queue-tasks.tsv. Producers and consumers verify
+Only `add`, `replace` and `replace_many` write approved-queue-tasks.tsv. Producers and consumers verify
 all rows from source bytes on every call. A bad row poisons the overlay instead
 of disappearing and allowing an otherwise ambiguous identity to resolve.
 """
@@ -211,13 +211,88 @@ def publish(provider, code, packet_path, owner_reference, decision_reference, re
     return entry
 
 
+def replace_many(provider, items, decision_reference=DECISION_REF):
+    """Replace several rows in one locked publish with one audited intent.
+
+    Each item is (code, packet_path, owner_reference) and follows the same rules
+    as `replace`. Rows that block one another can only be fixed together.
+    """
+    items = list(items)
+    codes = [item[0] for item in items]
+    if not codes:
+        raise ValueError('replace-set needs at least one row')
+    if len(set(codes)) != len(codes):
+        raise ValueError('replace-set codes must be distinct')
+    root = provider.state
+    fd = os.open(root/'.approved-queue-tasks.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        decision = receipt(provider.owner, decision_reference)
+        data = load(provider)
+        changes = []
+        for code, packet_path, owner_reference in items:
+            changes.append(replacement(provider, data, code, packet_path, owner_reference, decision))
+        replaced = {change[0] for change in changes}
+        # Retire every replaced row verbatim; all other rows must still verify fully.
+        verify(provider, [row for i, row in enumerate(data) if i not in replaced])
+        for index, _old, entry, raw in changes:
+            scope(provider, entry, raw, required=True)
+            data[index] = entry
+        verify(provider, data)
+        # As for `replace`, the registry bytes decide whether a retained intent took effect.
+        audit = dict(action='replace-set-intent', old=[change[1] for change in changes],
+                     new=[change[2] for change in changes],
+                     old_registry_sha256=sha(provider.file(root/NAME)), new_registry_sha256=sha(encode(data)))
+        append_audit(root, audit)
+        write_registry(root, encode(data))
+    return [change[2] for change in changes]
+
+
+def replacement(provider, data, code, packet_path, owner_reference, decision):
+    """Return (index, old row, new row, packet bytes) for one replace-set item."""
+    path = Path(packet_path).absolute().relative_to(provider.state.absolute())
+    raw = packet(provider, str(path), code)
+    entry = dict(code=code, packet=str(path), packet_sha256=sha(raw),
+                 owner=receipt(provider.owner, owner_reference), decision=dict(decision))
+    matches = [i for i, row in enumerate(data) if row['code'] == code]
+    if len(matches) != 1:
+        raise ValueError('replace needs exactly one existing registry row: ' + code)
+    old = data[matches[0]]
+    taken = re.fullmatch(r'priority-task\.taken-[A-Za-z0-9_-]+\.md', str(path))
+    if old['packet'] == str(path) or not taken:
+        raise ValueError('replacement must use a new retained taken packet: ' + code)
+    return matches[0], old, entry, raw
+
+
+def append_audit(root, record):
+    audit_fd = os.open(root/AUDIT, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(audit_fd, 'a') as f:
+        f.write(json.dumps(record, sort_keys=True) + '\n')
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def write_registry(root, raw):
+    with tempfile.NamedTemporaryFile(dir=root, prefix='.queue-registry-', delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+            tmp.replace(root/NAME)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('command', choices=['add', 'replace'])
+    ap.add_argument('command', choices=['add', 'replace', 'replace-set'])
     ap.add_argument('--state', required=True)
-    ap.add_argument('--code', required=True)
-    ap.add_argument('--packet', required=True)
-    ap.add_argument('--owner', required=True, help='exact ledger:UTC#Lline task approval; must name the code')
+    # replace-set takes repeated --code/--packet/--owner triples, matched in order.
+    ap.add_argument('--code', required=True, action='append')
+    ap.add_argument('--packet', required=True, action='append')
+    ap.add_argument('--owner', required=True, action='append',
+                    help='exact ledger:UTC#Lline task approval; must name the code')
     ap.add_argument('--decision', default=DECISION_REF)
     ap.add_argument('--plan', default='/home/khalid/work/codex-tasks/master-plan.json')
     ap.add_argument('--tasks', default='/home/khalid/work/codex-tasks', help='existing owner ledger/chain directory')
@@ -230,8 +305,16 @@ def main():
                         lambda: p.file(Path(a.tasks)/'owner-answers.chain.tsv').decode(),
                         expected_head=lambda: CHAIN.checkpoint_head(CHAIN.checkpoint_path(Path(a.tasks)/'owner-answers.chain.tsv'),p.file),
                         state=p.state,read_file=p.file)
-        operation = replace if a.command == 'replace' else add
-        print(json.dumps(operation(p, a.code, a.packet, a.owner, a.decision), sort_keys=True))
+        if not len(a.code) == len(a.packet) == len(a.owner):
+            raise ValueError('--code, --packet and --owner must be given the same number of times')
+        if a.command == 'replace-set':
+            result = replace_many(p, zip(a.code, a.packet, a.owner), a.decision)
+        elif len(a.code) != 1:
+            raise ValueError(a.command + ' takes exactly one --code, --packet and --owner')
+        else:
+            operation = replace if a.command == 'replace' else add
+            result = operation(p, a.code[0], a.packet[0], a.owner[0], a.decision)
+        print(json.dumps(result, sort_keys=True))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         ap.exit(1, 'queue registration refused: ' + str(exc) + '\n')
 
