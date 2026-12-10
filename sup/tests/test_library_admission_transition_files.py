@@ -25,7 +25,7 @@ la_get() {{
 }}
 gh() {{
   case " $* " in
-    *" --slurp "*" --jq "*|*" --jq "*" --slurp "*)
+    *--slurp*--jq*|*--jq*--slurp*)
       echo "the \`--slurp\` option is not supported with \`--jq\` or \`--template\`" >&2
       return 1
       ;;
@@ -74,7 +74,7 @@ class TransitionFiles(unittest.TestCase):
 
     def test_malformed_pages_write_no_expected_files(self):
         for pages in ('{"filename": "a.py"}', '[{"filename": "a.py"}]', '[[]]',
-                      '[[{"filename": ""}]]', '[["a.py"]]', 'not json'):
+                      '[[{"filename": ""}]]', '[[{"filename": 5}]]', '[["a.py"]]', 'not json'):
             with self.subTest(pages=pages):
                 packet = self.root / ".autopilot/task-packet.md"
                 if packet.exists():
@@ -82,6 +82,8 @@ class TransitionFiles(unittest.TestCase):
                 result = self.run_transition(pages)
                 self.assertEqual(result.stdout, "1")
                 self.assertNotIn("EXPECTED_FILES", self.packet())
+                # Preparation stops at the packet; it never reaches gh pr view.
+                self.assertFalse((self.root / ".autopilot/pr-body-current.md").exists())
 
 
 if __name__ == "__main__":
