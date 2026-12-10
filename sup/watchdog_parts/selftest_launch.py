@@ -45,7 +45,7 @@ def read_object(path):
     from scope_production.storage import read_regular
     try:
         row = json.loads(read_regular(path, READ_LIMIT))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         raise Refused('cannot read ' + str(path) + ': ' + str(error)) from error
     if not isinstance(row, dict):
         raise Refused(str(path) + ' is not a JSON object')
@@ -122,7 +122,11 @@ def main(argv):
         print('REFUSE landed self-test inputs: ' + str(error), file=sys.stderr)
         return REFUSED_RC
     print('selftest inputs: base=' + base + ' head=' + head + ' scope=full shard=none', flush=True)
-    os.execvpe('bash', ['bash', str(Path(pilot, 'sup/selftest.sh'))], env)
+    try:
+        os.execvpe('bash', ['bash', str(Path(pilot, 'sup/selftest.sh'))], env)
+    except OSError as error:
+        print('REFUSE landed self-test inputs: cannot start bash: ' + str(error), file=sys.stderr)
+        return REFUSED_RC
 
 
 if __name__ == '__main__':

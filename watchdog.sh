@@ -46,7 +46,7 @@ if [ "${1:-}" = --selftest ]; then
     selftest=(python3 -B "$A/sup/watchdog_parts/selftest_launch.py" "$A" "$A/baloot-state/selftest-source")
   fi
   rc=0
-  timeout -k 5 1800 "${selftest[@]}" > "$log" 2>&1 || rc=$?
+  timeout -k 5 7200 "${selftest[@]}" > "$log" 2>&1 || rc=$?
   # Archive every attempt before installing the compatibility pointers/stamps.
   cp "$log" "$A/baloot-state/selftest.last" || exit 1
   python3 -B "$health" --selftest finish --state "$A/baloot-state" --rc "$rc"; receipt_rc=$?
@@ -145,5 +145,5 @@ submit owner-ask 300 python3 "$A/sup/owner-ask.py"
 submit github-ask 300 bash "$A/sup/github-ask.sh"
 submit reminders 120 python3 "$A/sup/plan-reminders.py"
 submit recovery 60 python3 "$A/sup/health_invariants.py" --recover
-submit selftest 1850 bash "$A/watchdog.sh" --selftest  # lesson 352: outer budget > inner 1800 s
+submit selftest 7250 bash "$A/watchdog.sh" --selftest  # lesson 352: outer budget > inner 7200 s (owner 2026-12-10)
 exit 0

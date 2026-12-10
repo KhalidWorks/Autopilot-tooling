@@ -1,5 +1,10 @@
 """Plan chooser selftest; explicit call-time context preserves public dependency seams."""
 
+# Owner 2026-12-10 «نعم موافق على حدود الوقت»: the landed full suite takes about 6000-6740 s on
+# khalidWorks. watchdog.sh gives the child 7200 s and the unit 7250 s; an attempt with no
+# completion is abandoned only after both guards (7300 s). A failed run is retried after 1800 s.
+# Moved bodies may not read module globals (sup/checks/function_extraction.py), so 7300 is literal.
+
 
 def selftest_record(_module_context, /, state):
     path = _module_context['Path'](state)/'selftest-receipts.json'
@@ -24,7 +29,7 @@ def selftest_due(_module_context, /, state, generation, now):
     row = _module_context['selftest_record'](state)
     attempt, done, passed = (row.get(k, {}) for k in ('attempt', 'completion', 'last_pass'))
     if attempt and attempt.get('id') != done.get('id'):
-        return now-attempt['at'] >= 1900  # beyond both child and service guards
+        return now-attempt['at'] >= 7300  # beyond the 7200 s child and 7250 s unit guards
     if passed and not _module_context['selftest_alerts'](state, now, generation, scheduling=True):
         return False
     latest = max((r['at'] for r in (done, row.get('submit_failure', {}))
@@ -94,7 +99,7 @@ def selftest_alerts(_module_context, /, state, now, generation, *, scheduling):
         elif row.get('submit_failure'):
             problem = 'submission failed; retry within 30 min'
         elif attempt and attempt.get('id') != done.get('id'):
-            problem = ('abandoned' if now-attempt['at'] >= 1900 else 'running; PASS pending')
+            problem = ('abandoned' if now-attempt['at'] >= 7300 else 'running; PASS pending')
         elif done and done.get('rc') != 0:
             problem = f"FAILED rc={done.get('rc')}; log={done.get('log')}"
         elif not passed:
