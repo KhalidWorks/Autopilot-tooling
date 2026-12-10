@@ -1,10 +1,15 @@
 """The scheduled self-test of a landed generation uses its pinned landing receipt."""
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+import types
 import unittest
+from unittest.mock import patch
 
 from sup.tests import test_polish2_b5_watchdog as shell_fixture
 from sup.watchdog_parts import selftest_launch
@@ -21,6 +26,7 @@ CAPTURE = '''{
   printf 'migration=%s\\n' "$PILOT_SIZE_BOOTSTRAP_MIGRATION"
   printf 'codex=%s\\n' "$PILOT_CODEX_INSTALL"
   printf 'head=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" rev-parse HEAD)"
+  printf 'origin=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" rev-parse origin/main)"
   printf 'tracked=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" ls-files | tr '\\n' ' ')"
   printf 'second=%s\\n' "$(cat "$PILOT_SIZE_GIT_ROOT/second.txt")"
   printf 'clean=%s\\n' "$(git -C "$PILOT_SIZE_GIT_ROOT" status --porcelain | wc -l)"
@@ -87,6 +93,7 @@ class LandedInputs(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         row = self.captured()
         self.assertEqual((row['base'], row['head']), (self.base, self.head))
+        self.assertEqual(row['origin'], self.base)
         self.assertEqual(row['root'], str(source))
         self.assertEqual((row['scope'], row['shard'], row['migration']), ('full', 'unset', '0'))
         self.assertEqual(row['codex'], HOST['PILOT_CODEX_INSTALL'])
@@ -151,6 +158,36 @@ class LandedInputs(unittest.TestCase):
         row = json.loads((self.root/'baloot-state/selftest-receipts.json').read_text())
         log = (self.root/'baloot-state'/row['completion']['log']).read_text()
         self.assertIn('REFUSE landed self-test inputs:', log)
+
+    def test_host_input_import_failure_is_a_recorded_refusal(self):
+        (self.root/'sup/landing.py').write_text('raise ImportError("fixture landing")\n')
+        result = self.tick('--selftest')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.capture.exists())
+        row = json.loads((self.root/'baloot-state/selftest-receipts.json').read_text())
+        self.assertEqual(row['completion']['rc'], 2)
+        log = (self.root/'baloot-state'/row['completion']['log']).read_text()
+        self.assertIn('REFUSE landed self-test inputs: fixture landing', log)
+
+    def test_failed_selftest_start_is_a_refusal(self):
+        landing = types.SimpleNamespace(isolated_host_inputs=lambda: dict(HOST))
+        source = Path(self.tmp.name)/'direct-source'
+        stderr = io.StringIO()
+        with ExitStack() as stack:
+            stack.enter_context(patch.dict(os.environ, self.environ()))
+            stack.enter_context(patch.dict(sys.modules, landing=landing))
+            execvpe = stack.enter_context(patch.object(selftest_launch.os, 'execvpe', side_effect=OSError('no bash')))
+            stack.enter_context(redirect_stdout(io.StringIO()))
+            stack.enter_context(redirect_stderr(stderr))
+            rc = selftest_launch.main([str(self.root), str(source)])
+        self.assertEqual(rc, 2)
+        self.assertEqual(execvpe.call_args.args[0], 'bash')
+        self.assertIn('REFUSE landed self-test inputs: cannot start bash: no bash', stderr.getvalue())
+
+    def test_deeply_nested_receipt_is_refused(self):
+        (self.deployment/'receipts'/(GENERATION+'.json')).write_text('['*200000+']'*200000)
+        with self.assertRaisesRegex(selftest_launch.Refused, 'cannot read .*recursion'):
+            selftest_launch.landed_inputs(self.environ())
 
     def test_missing_receipt_is_the_recorded_selftest_failure(self):
         (self.deployment/'receipts'/(GENERATION+'.json')).unlink()

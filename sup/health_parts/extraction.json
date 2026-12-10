@@ -59,7 +59,9 @@
       "original_sha256": "30126fd8fddab4d4f3bfa3dffc13f72a3b674aa27673a4df5cecf01fe1deb08b",
       "header": "def selftest_due(state, generation, now):\n",
       "body_sha256": "033d38f6d60b88e7cbcd24262e32d65e48dd5988c3eee26d31d27156716a56f1",
-      "signature": "arguments(posonlyargs=[], args=[arg(arg='state'), arg(arg='generation'), arg(arg='now')], kwonlyargs=[], kw_defaults=[], defaults=[])"
+      "signature": "arguments(posonlyargs=[], args=[arg(arg='state'), arg(arg='generation'), arg(arg='now')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+      "behavior_body_sha256": "eb93da7605dbf9befa85f66177839014a949a8437dde327ed221ef697fddd90c",
+      "behavior_reason": "SELFTEST-HEALTH limits (owner 2026-12-10): an unfinished attempt is abandoned only at 7300 s, after the 7200 s child timeout and the 7250 s unit budget; the 1800 s retry and other outcomes are preserved."
     },
     {
       "name": "selftest_transition",
@@ -78,8 +80,14 @@
       "header": "def selftest_alerts(state, now, generation=None, *, scheduling=False):\n",
       "body_sha256": "b5b894dfd28379b0999f205039e0cb074667de3b7035424090d9a3207d0f703e",
       "signature": "arguments(posonlyargs=[], args=[arg(arg='state'), arg(arg='now'), arg(arg='generation')], kwonlyargs=[arg(arg='scheduling')], kw_defaults=[Constant(value=False)], defaults=[Constant(value=None)])",
-      "behavior_body_sha256": "f31e3935cdedbe387d6ea84a90da92718d0d6623614a10ba67d2882563eb7db4",
-      "behavior_reason": "B15-96: capture finish and retained PASS logs with bounded regular-file reads, hashing the captured bytes and preserving missing-log refusal and unreadable-PASS self-heal."
+      "behavior_body_sha256": "c4c74c48daa1efde0139e60991d1c5fad589e171e43d6b40b07fb3ae4d702091",
+      "behavior_reason": "SELFTEST-HEALTH limits (owner 2026-12-10): an unfinished attempt is abandoned only at 7300 s, after the 7200 s child timeout and the 7250 s unit budget; the 1800 s retry and other outcomes are preserved.",
+      "behavior_history": [
+        {
+          "body_sha256": "f31e3935cdedbe387d6ea84a90da92718d0d6623614a10ba67d2882563eb7db4",
+          "reason": "B15-96: capture finish and retained PASS logs with bounded regular-file reads, hashing the captured bytes and preserving missing-log refusal and unreadable-PASS self-heal."
+        }
+      ]
     },
     {
       "name": "blocker_alerts",

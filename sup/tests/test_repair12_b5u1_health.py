@@ -57,11 +57,18 @@ class SelftestReceipts(unittest.TestCase):
     def test_killed_attempt_and_missing_launch_stay_actionable(self):
         self.assertEqual(self.alerts()['selftest'][0], 'CRIT')
         self.begin()
-        self.assertIn('abandoned', self.alerts(1901)['selftest'][1])
-        self.assertEqual(self.transition('due', offset=1901), 0)
-        self.begin(1902)
-        self.assertEqual(self.alerts(1903)['selftest'][0], 'CRIT')
-        self.assertIn('abandoned', self.alerts(1903)['selftest'][1])
+        self.assertIn('abandoned', self.alerts(7301)['selftest'][1])
+        self.assertEqual(self.transition('due', offset=7301), 0)
+        self.begin(7302)
+        self.assertEqual(self.alerts(7303)['selftest'][0], 'CRIT')
+        self.assertIn('abandoned', self.alerts(7303)['selftest'][1])
+
+    def test_running_attempt_is_abandoned_only_at_the_7300_second_limit(self):
+        self.begin()
+        self.assertIn('running; PASS pending', self.alerts(7299)['selftest'][1])
+        self.assertEqual(self.transition('due', offset=7299), 1)
+        self.assertIn('abandoned', self.alerts(7300)['selftest'][1])
+        self.assertEqual(self.transition('due', offset=7300), 0)
 
     def test_failed_submission_has_bounded_retry_and_health(self):
         self.transition('submit-failed', 1)
@@ -150,6 +157,25 @@ class SelftestShell(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertTrue(any('scheduling unknown' in p.read_text()
             for p in (self.w/'spool').glob('*.txt')))
+
+    def test_child_timeout_and_unit_budget_stay_inside_the_abandonment_limit(self):
+        # Owner 2026-12-10: child 7200 s, unit 7250 s, abandonment 7300 s (selftest_due).
+        calls = self.root/'calls.txt'
+        self.env['TEST_CALLS'] = str(calls)
+        timeout = self.root/'bin/timeout'
+        timeout.write_text('#!/bin/bash\necho "timeout $*" >> "$TEST_CALLS"\nshift 3\nexec "$@"\n')
+        timeout.chmod(0o755)
+        (self.root/'bin/systemd-run').write_text('#!/bin/bash\necho "systemd-run $*" >> "$TEST_CALLS"\n')
+        (self.root/'sup/selftest.sh').write_text('exit 0\n')
+        self.assertEqual(self.tick('--selftest').returncode, 0)
+        child = 'timeout -k 5 7200 bash '+str(self.root/'sup/selftest.sh')
+        self.assertIn(child, calls.read_text().splitlines())
+        (self.root/'watchdog.py').write_text('pass\n')
+        self.assertEqual(self.tick().returncode, 0)
+        unit = [line for line in calls.read_text().splitlines()
+                if line.startswith('systemd-run ') and '--unit=baloot-watchdog-selftest ' in line]
+        self.assertEqual(len(unit), 1)
+        self.assertIn(' --property=TimeoutStartSec=7250 ', unit[0])
 
     def test_failed_child_returns_failure_and_archives_details(self):
         (self.root/'sup/selftest.sh').write_text('echo retained nested detail\nexit 17\n')

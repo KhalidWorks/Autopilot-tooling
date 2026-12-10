@@ -45,7 +45,7 @@ def read_object(path):
     from scope_production.storage import read_regular
     try:
         row = json.loads(read_regular(path, READ_LIMIT))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         raise Refused('cannot read ' + str(path) + ': ' + str(error)) from error
     if not isinstance(row, dict):
         raise Refused(str(path) + ' is not a JSON object')
@@ -84,7 +84,7 @@ def landed_inputs(environ):
     return base, head, tooling
 
 
-def source_root(directory, tooling, head):
+def source_root(directory, tooling, head, base):
     """Recreate a detached checkout of head that borrows the tooling objects."""
     directory = Path(directory)
     if directory.is_symlink() or directory.is_file():
@@ -95,6 +95,8 @@ def source_root(directory, tooling, head):
     git('init', '-q', str(directory))
     (directory / '.git/objects/info/alternates').write_text(objects + '\n')
     git('-C', str(directory), 'checkout', '-q', '--detach', head)
+    # Qualification Git roots carry origin/main at the reviewed base; suite tests read it.
+    git('-C', str(directory), 'update-ref', 'refs/remotes/origin/main', base)
     return directory
 
 
@@ -114,7 +116,7 @@ def main(argv):
     pilot, directory = argv
     try:
         base, head, tooling = landed_inputs(os.environ)
-        root = source_root(directory, tooling, head)
+        root = source_root(directory, tooling, head, base)
         # The same host isolation inputs that landing qualification derives.
         from landing import isolated_host_inputs
         env = selftest_environment(os.environ, base, root, isolated_host_inputs())
@@ -122,7 +124,11 @@ def main(argv):
         print('REFUSE landed self-test inputs: ' + str(error), file=sys.stderr)
         return REFUSED_RC
     print('selftest inputs: base=' + base + ' head=' + head + ' scope=full shard=none', flush=True)
-    os.execvpe('bash', ['bash', str(Path(pilot, 'sup/selftest.sh'))], env)
+    try:
+        os.execvpe('bash', ['bash', str(Path(pilot, 'sup/selftest.sh'))], env)
+    except OSError as error:
+        print('REFUSE landed self-test inputs: cannot start bash: ' + str(error), file=sys.stderr)
+        return REFUSED_RC
 
 
 if __name__ == '__main__':

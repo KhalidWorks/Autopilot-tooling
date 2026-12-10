@@ -163,3 +163,7 @@ D32. Windows Codex (سكنانا, codex-cli 0.160) runs read-only regardless of 
     selftest.sh supplies the inputs qualification used. A landed generation takes base `previous` and head `commit`
     from its pinned landing receipt (sup/watchdog_parts/selftest_launch.py), never a default; a missing or malformed
     receipt refuses and is recorded as the self-test result.
+- D42: the landed full suite measured 6740 s on khalidWorks (2026-12-10), over the 1800 s scheduled self-test
+    timeout, so a correct run could only be killed. RULE: scheduled limits follow the measured suite, ordered child
+    < unit < abandonment. Owner 2026-12-10: child 7200 s, unit 7250 s, abandonment 7300 s (watchdog.sh,
+    sup/health_parts/selftest.py), full scope kept, 1800 s failure retry kept.
